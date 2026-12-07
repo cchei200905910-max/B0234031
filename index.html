@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8f8f5" />
+  <title>好食光｜找到今天的好餐廳</title>
+  <style>
+    :root {
+      --ink: #242720; --muted: #85877f; --green: #52745c; --green-dark: #39533f;
+      --cream: #f8f8f5; --line: #e8e9e3; --white: #fff; --orange: #e38b56;
+      --shadow: 0 12px 35px rgba(41, 47, 36, .08);
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+    body {
+      min-width: 320px; margin: 0; padding-bottom: env(safe-area-inset-bottom);
+      background: var(--cream); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; touch-action: manipulation; }
+    .hidden { display: none !important; }
+    .splash { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--cream); transition: opacity .55s ease, visibility .55s ease; }
+    .splash.is-gone { opacity: 0; visibility: hidden; }
+    .splash-content { text-align: center; animation: appear .7s ease both; }
+    .logo-mark { display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 15px; border-radius: 25px; background: var(--green); color: white; font-size: 37px; box-shadow: 0 12px 28px rgba(82,116,92,.22); }
+    .splash h1 { margin: 0; font-size: 26px; letter-spacing: 3px; }
+    .splash p { color: var(--muted); font-size: 13px; letter-spacing: 2px; }
+    @keyframes appear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .topbar { position: sticky; top: 0; z-index: 5; height: 70px; background: rgba(248,248,245,.94); border-bottom: 1px solid rgba(232,233,227,.8); backdrop-filter: blur(12px); }
+    .nav { width: min(1180px, calc(100% - 40px)); height: 100%; margin: auto; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; gap: 10px; align-items: center; border: 0; background: transparent; color: var(--ink); font-weight: 800; font-size: 19px; letter-spacing: 1px; }
+    .brand-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 12px; background: var(--green); color: white; font-size: 19px; }
+    .nav-links { display: flex; align-items: center; gap: 24px; }
+    .nav-link { min-height: 44px; border: 0; background: transparent; color: #55594f; font-size: 14px; padding: 8px 0; }
+    .nav-link.active { color: var(--green-dark); font-weight: 700; }
+    .nav-link .count { margin-left: 4px; color: var(--green); font-size: 12px; }
+    main { width: min(1180px, calc(100% - 40px)); margin: auto; }
+    .hero { padding: 52px 0 31px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px; }
+    .eyebrow { color: var(--green); font-size: 12px; font-weight: 700; letter-spacing: 2px; margin-bottom: 11px; }
+    .hero h2 { margin: 0; font-size: clamp(28px, 4vw, 42px); letter-spacing: -1px; }
+    .hero p { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+    .hero-note { background: #edf1e9; color: var(--green-dark); padding: 12px 16px; border-radius: 14px; font-size: 13px; white-space: nowrap; }
+    .search-panel { padding: 16px; background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 4px 16px rgba(41,47,36,.03); }
+    .search-row { display: grid; grid-template-columns: minmax(220px, 1.6fr) repeat(3, minmax(125px, .8fr)) auto; gap: 10px; }
+    .field { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: #fff; }
+    .field input, .field select { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 16px; }
+    .field select { appearance: none; }
+    .search-btn, .primary-btn { min-height: 44px; border: 0; border-radius: 11px; background: var(--green); color: white; font-weight: 700; transition: background .2s, transform .2s; }
+    .search-btn { padding: 0 22px; }
+    .search-btn:hover, .primary-btn:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .quick-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .filter-chip { min-height: 38px; border: 1px solid var(--line); border-radius: 99px; background: white; color: #60635b; padding: 7px 12px; font-size: 12px; }
+    .filter-chip:hover, .filter-chip.selected { border-color: #b6c8b7; background: #eef3ed; color: var(--green-dark); }
+    .filter-caption { margin-right: 3px; color: var(--muted); font-size: 12px; }
+    .results-head { margin: 31px 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+    .results-head h3 { margin: 0; font-size: 20px; }
+    .results-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .view-actions { display: flex; gap: 8px; }
+    .view-btn { min-height: 42px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 10px; background: white; color: #61645c; font-size: 13px; }
+    .view-btn.active { border-color: var(--green); color: var(--green-dark); background: #eef3ed; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 19px; padding-bottom: 56px; }
+    .restaurant-list { display: grid; gap: 13px; }
+    .restaurant-card { display: grid; grid-template-columns: 178px minmax(0, 1fr); min-height: 174px; overflow: hidden; background: white; border: 1px solid var(--line); border-radius: 16px; transition: box-shadow .2s, transform .2s; }
+    .restaurant-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .food-art { position: relative; display: grid; place-items: center; min-height: 174px; overflow: hidden; background: var(--art-bg, #e8eee6); }
+    .food-art::before, .food-art::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.32); }
+    .food-art::before { width: 140px; height: 140px; left: -38px; top: -50px; }
+    .food-art::after { width: 100px; height: 100px; right: -25px; bottom: -28px; }
+    .food-emoji { z-index: 1; font-size: 66px; filter: drop-shadow(0 8px 8px rgba(0,0,0,.1)); }
+    .art-label { position: absolute; z-index: 1; bottom: 11px; left: 12px; border-radius: 99px; padding: 5px 9px; background: rgba(255,255,255,.86); color: #596052; font-size: 10px; }
+    .card-body { min-width: 0; padding: 16px 17px 14px; }
+    .card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .restaurant-name { margin: 0; font-size: 17px; }
+    .rating { margin-top: 5px; color: #c7883f; font-size: 12px; }
+    .rating span { margin-left: 4px; color: var(--muted); }
+    .favorite-btn { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid var(--line); border-radius: 50%; background: white; color: #8d9187; font-size: 17px; }
+    .favorite-btn.is-favorite { color: #d66b61; border-color: #f0d7d4; background: #fff8f7; }
+    .card-meta { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 9px; }
+    .tag { padding: 4px 8px; background: #f3f4f0; border-radius: 6px; color: #696d64; font-size: 11px; }
+    .address { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
+    .price { color: #53574e; font-size: 12px; }
+    .price strong { color: var(--ink); font-size: 14px; }
+    .card-buttons { display: flex; gap: 7px; }
+    .small-btn { min-height: 40px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: white; color: #53574e; font-size: 12px; }
+    .small-btn.book { border-color: var(--green); background: var(--green); color: white; }
+    .small-btn:hover { border-color: var(--green); }
+    .map-panel { position: sticky; top: 88px; min-height: 450px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #e9eee5; }
+    .map-panel::before { content: ""; position: absolute; inset: -20%; opacity: .8; background: linear-gradient(28deg, transparent 47%, #fff 47%, #fff 50%, transparent 50%), linear-gradient(112deg, transparent 42%, #fff 42%, #fff 45%, transparent 45%), linear-gradient(170deg, transparent 64%, #fff 64%, #fff 67%, transparent 67%), repeating-linear-gradient(0deg, transparent 0 55px, rgba(255,255,255,.55) 56px 58px), repeating-linear-gradient(90deg, transparent 0 74px, rgba(255,255,255,.45) 75px 77px); transform: rotate(-8deg) scale(1.1); }
+    .map-water { position: absolute; right: -30px; top: 10%; width: 90px; height: 110%; background: #cce3e6; transform: rotate(12deg); opacity: .85; }
+    .map-title { position: absolute; z-index: 1; top: 15px; left: 15px; padding: 9px 12px; border-radius: 10px; background: rgba(255,255,255,.94); font-size: 12px; box-shadow: 0 3px 12px rgba(0,0,0,.07); }
+    .map-title small { display: block; margin-top: 3px; color: var(--muted); }
+    .map-roads { position: absolute; z-index: 1; left: 27px; bottom: 17px; color: #888e82; font-size: 10px; line-height: 1.9; }
+    .map-pin { position: absolute; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid white; border-radius: 50% 50% 50% 4px; background: var(--green); color: white; font-size: 14px; box-shadow: 0 4px 12px rgba(35,55,37,.25); transform: rotate(-45deg); transition: transform .2s, background .2s; }
+    .map-pin span { transform: rotate(45deg); }
+    .map-pin:hover, .map-pin.active { z-index: 3; background: var(--orange); transform: rotate(-45deg) scale(1.15); }
+    .map-pin::after { content: attr(data-name); position: absolute; left: 34px; top: 2px; width: max-content; max-width: 115px; padding: 5px 8px; border-radius: 6px; background: white; color: var(--ink); font-size: 10px; transform: rotate(45deg); opacity: 0; pointer-events: none; }
+    .map-pin:hover::after, .map-pin.active::after { opacity: 1; }
+    .map-legend { position: absolute; z-index: 1; right: 12px; bottom: 12px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.92); color: #686c63; font-size: 10px; }
+    .empty-state { padding: 50px 20px; border: 1px dashed #d8dbd2; border-radius: 16px; color: var(--muted); background: white; text-align: center; line-height: 1.8; }
+    .empty-state strong { display: block; color: var(--ink); font-size: 16px; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 18px; background: rgba(25,31,25,.45); backdrop-filter: blur(3px); }
+    .modal { width: min(440px, 100%); max-height: calc(100dvh - 36px); overflow-y: auto; padding: 25px; border-radius: 18px; background: white; box-shadow: 0 20px 70px rgba(0,0,0,.18); animation: appear .2s ease both; }
+    .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .modal h3 { margin: 0; font-size: 21px; }
+    .modal-subtitle { margin: 7px 0 19px; color: var(--muted); font-size: 13px; }
+    .close-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f2f3ef; color: #656960; font-size: 19px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-field { display: grid; gap: 6px; color: #55594f; font-size: 12px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field input, .form-field select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; outline-color: #9eb49f; background: white; color: var(--ink); font-size: 16px; }
+    .primary-btn { width: 100%; min-height: 46px; margin-top: 17px; }
+    .toast { position: fixed; z-index: 15; left: 50%; bottom: max(25px, env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; padding: 12px 18px; border-radius: 12px; background: #29392c; color: white; font-size: 13px; box-shadow: var(--shadow); transition: .25s ease; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    footer { border-top: 1px solid var(--line); padding: 22px 20px; color: var(--muted); text-align: center; font-size: 11px; }
+    @media (min-width: 901px) and (max-width: 1100px) {
+      main, .nav { width: calc(100% - 48px); }
+      .content-grid { grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+      .restaurant-card { grid-template-columns: 145px minmax(0, 1fr); }
+      .search-row { grid-template-columns: minmax(190px, 1.4fr) repeat(3, minmax(110px, .8fr)) auto; }
+    }
+    @media (max-width: 900px) {
+      .search-row { grid-template-columns: 1fr 1fr; }
+      .search-btn { min-height: 44px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .map-panel { position: relative; top: 0; min-height: 320px; }
+    }
+    @media (max-width: 600px) {
+      .topbar { height: 62px; }
+      .nav, main { width: calc(100% - 28px); }
+      .nav-links { gap: 13px; }
+      .nav-link { font-size: 12px; }
+      .hero { display: block; padding: 35px 0 22px; }
+      .hero-note { display: inline-block; margin-top: 16px; }
+      .search-panel { padding: 12px; }
+      .search-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .field:first-child, .search-btn { grid-column: 1 / -1; }
+      .results-head { align-items: flex-start; }
+      .restaurant-card { grid-template-columns: 112px minmax(0, 1fr); min-height: 164px; }
+      .food-art { min-height: 164px; }
+      .food-emoji { font-size: 51px; }
+      .card-body { padding: 12px 11px; }
+      .restaurant-name { font-size: 15px; }
+      .card-meta { margin: 8px 0 7px; gap: 5px; }
+      .tag { font-size: 10px; padding: 4px 6px; }
+      .address { font-size: 10px; }
+      .card-bottom { align-items: flex-start; flex-direction: column; }
+      .price { align-self: flex-start; }
+      .small-btn { padding: 6px 8px; font-size: 11px; }
+      .hero p { font-size: 13px; }
+      .map-panel { min-height: 290px; }
+    }
+    @media (max-width: 360px) {
+      .brand { font-size: 16px; gap: 7px; }
+      .nav-links { gap: 8px; }
+      .restaurant-card { grid-template-columns: 96px minmax(0, 1fr); }
+      .card-buttons { gap: 5px; }
+      .small-btn { padding-inline: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="splash" id="splash" aria-label="好食光載入中">
+    <div class="splash-content"><div class="logo-mark" aria-hidden="true">食</div><h1>好食光</h1><p>今天，吃點好的</p></div>
+  </div>
+  <header class="topbar">
+    <nav class="nav" aria-label="主要導覽">
+      <button class="brand" id="homeButton" aria-label="回到首頁"><span class="brand-icon">食</span><span>好食光</span></button>
+      <div class="nav-links"><button class="nav-link active" id="discoverButton">探索餐廳</button><button class="nav-link" id="favoritesButton">我的收藏 <span class="count" id="favoriteCount">0</span></button></div>
+    </nav>
+  </header>
+  <main>
+    <section class="hero"><div><div class="eyebrow">TAIWAN · GOOD FOOD</div><h2>找到今天的好餐廳</h2><p>從巷弄小店到人氣名店，下一餐就從這裡開始。</p></div><div class="hero-note">✦ 精選台灣在地好味道</div></section>
+    <section class="search-panel" aria-label="搜尋與篩選餐廳">
+      <div class="search-row">
+        <label class="field">⌕ <input id="keyword" type="search" placeholder="搜尋餐廳、料理或地區" /></label>
+        <label class="field">⌖ <select id="area"><option value="">所有地區</option><option>台北市</option><option>新北市</option><option>台中市</option><option>台南市</option><option>高雄市</option></select></label>
+        <label class="field">♨ <select id="cuisine"><option value="">所有料理</option><option>日式</option><option>台式</option><option>義式</option><option>咖啡甜點</option><option>火鍋</option></select></label>
+        <label class="field">$ <select id="budget"><option value="">不限預算</option><option value="300">$ 300 以下</option><option value="600">$ 301–600</option><option value="601">$ 601 以上</option></select></label>
+        <button class="search-btn" id="searchButton">搜尋餐廳</button>
+      </div>
+      <div class="quick-filters"><span class="filter-caption">熱門篩選</span><button class="filter-chip" data-tag="適合約會">♡ 適合約會</button><button class="filter-chip" data-tag="素食友善">🌿 素食友善</button><button class="filter-chip" data-tag="可訂位">◷ 可訂位</button><button class="filter-chip" data-tag="親子友善">☺ 親子友善</button></div>
+    </section>
+    <section class="results-head"><div><h3 id="resultsTitle">為你推薦</h3><p id="resultsSubtitle">正在為你挑選值得一訪的好味道</p></div><div class="view-actions" aria-label="顯示模式"><button class="view-btn active" id="listViewButton">☷ 列表</button><button class="view-btn" id="mapViewButton">⌖ 地圖</button></div></section>
+    <section class="content-grid"><div class="restaurant-list" id="restaurantList"></div><aside class="map-panel" id="mapPanel" aria-label="餐廳位置示意地圖"><div class="map-water"></div><div class="map-title">⌖ 餐廳位置 <small>示意地圖・非即時導航</small></div><div id="mapPins"></div><div class="map-roads">中山路　　民生東路<br />　　南京東路　　建國北路</div><div class="map-legend">● 推薦餐廳位置</div></aside></section>
+  </main>
+  <footer>好食光｜台灣餐廳推薦・假資料示範網站</footer>
+  <div class="modal-backdrop hidden" id="bookingModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form class="modal" id="bookingForm"><div class="modal-head"><div><h3 id="modalTitle">快速訂位</h3><p class="modal-subtitle" id="modalRestaurant"></p></div><button class="close-btn" type="button" id="closeModal" aria-label="關閉">×</button></div>
+      <div class="form-grid">
+        <label class="form-field">用餐日期<input type="date" id="bookingDate" required /></label>
+        <label class="form-field">用餐時間<select id="bookingTime" required><option value="">選擇時段</option><option>11:30</option><option>12:00</option><option>12:30</option><option>18:00</option><option>18:30</option><option>19:00</option><option>19:30</option></select></label>
+        <label class="form-field">用餐人數<select id="bookingGuests"><option>1 位</option><option selected>2 位</option><option>3 位</option><option>4 位</option><option>5 位</option><option>6 位</option></select></label>
+        <label class="form-field">聯絡人姓名<input id="bookingName" type="text" placeholder="怎麼稱呼您？" required /></label>
+        <label class="form-field full">手機號碼<input id="bookingPhone" type="tel" inputmode="tel" placeholder="09xx-xxx-xxx" pattern="09[0-9]{8}" required /></label>
+      </div>
+      <button class="primary-btn" type="submit">送出訂位需求</button><p style="margin:10px 0 0;color:#92958c;font-size:11px;text-align:center;">此為示範流程，尚未連接真實餐廳訂位系統</p>
+    </form>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script>
+    const restaurants = [
+      { id: 1, name: "日和小料理", area: "台北市", district: "大安區", cuisine: "日式", rating: 4.8, reviews: 328, price: 480, address: "台北市大安區四維路 52 巷 8 號", emoji: "🍱", art: "#e9e8d9", tags: ["適合約會", "可訂位"], description: "職人手作日式定食・每日新鮮漁獲", x: "32%", y: "36%" },
+      { id: 2, name: "木木咖啡所", area: "台北市", district: "中山區", cuisine: "咖啡甜點", rating: 4.7, reviews: 216, price: 260, address: "台北市中山區赤峰街 18 號", emoji: "☕", art: "#e9dfd4", tags: ["適合約會", "素食友善"], description: "巷弄裡的慢步調咖啡與手作甜點", x: "57%", y: "27%" },
+      { id: 3, name: "小巷暖鍋", area: "新北市", district: "板橋區", cuisine: "火鍋", rating: 4.6, reviews: 184, price: 520, address: "新北市板橋區文化路一段 188 號", emoji: "🍲", art: "#eadbd2", tags: ["親子友善", "可訂位"], description: "每日熬煮湯底，嚴選台灣在地食材", x: "73%", y: "44%" },
+      { id: 4, name: "暖陽食堂", area: "台中市", district: "西區", cuisine: "台式", rating: 4.9, reviews: 402, price: 290, address: "台中市西區美村路一段 117 巷 5 號", emoji: "🍚", art: "#e8e5ce", tags: ["素食友善", "親子友善"], description: "家常台味，讓人想念的日常好滋味", x: "45%", y: "60%" },
+      { id: 5, name: "島嶼義麵", area: "台南市", district: "中西區", cuisine: "義式", rating: 4.5, reviews: 153, price: 620, address: "台南市中西區友愛街 110 號", emoji: "🍝", art: "#eadfca", tags: ["適合約會", "可訂位"], description: "融合台灣香料的手作義大利麵", x: "29%", y: "70%" },
+      { id: 6, name: "港都早午餐", area: "高雄市", district: "鹽埕區", cuisine: "台式", rating: 4.6, reviews: 267, price: 320, address: "高雄市鹽埕區新樂街 213 號", emoji: "🥪", art: "#e3e9de", tags: ["親子友善"], description: "在地人推薦的元氣早午餐小店", x: "63%", y: "76%" }
+    ];
+    const favoriteKey = "goodfood-favorites";
+    let favorites = new Set(JSON.parse(localStorage.getItem(favoriteKey) || "[]"));
+    let activeTag = ""; let favoritesOnly = false; let selectedRestaurant = null;
+    const $ = (selector) => document.querySelector(selector);
+    const list = $("#restaurantList"); const mapPins = $("#mapPins");
+    function filteredRestaurants() {
+      const keyword = $("#keyword").value.trim().toLowerCase(); const area = $("#area").value; const cuisine = $("#cuisine").value; const budget = $("#budget").value;
+      return restaurants.filter((r) => {
+        const matchesKeyword = !keyword || `${r.name} ${r.area} ${r.district} ${r.cuisine} ${r.description}`.toLowerCase().includes(keyword);
+        const matchesArea = !area || r.area === area; const matchesCuisine = !cuisine || r.cuisine === cuisine;
+        const matchesBudget = !budget || (budget === "300" ? r.price <= 300 : budget === "600" ? r.price > 300 && r.price <= 600 : r.price > 600);
+        return matchesKeyword && matchesArea && matchesCuisine && matchesBudget && (!activeTag || r.tags.includes(activeTag)) && (!favoritesOnly || favorites.has(r.id));
+      });
+    }
+    function render() {
+      const results = filteredRestaurants();
+      $("#resultsTitle").textContent = favoritesOnly ? "我的收藏" : (activeTag ? `「${activeTag}」���廳` : "為你推薦");
+      $("#resultsSubtitle").textContent = `找到 ${results.length} 間值得一訪的餐廳`; $("#favoriteCount").textContent = favorites.size;
+      if (!results.length) list.innerHTML = '<div class="empty-state"><strong>目前沒有符合條件的餐廳</strong>試試調整搜尋關鍵字或篩選條件。</div>';
+      else list.innerHTML = results.map((r) => `
+        <article class="restaurant-card"><div class="food-art" style="--art-bg:${r.art}"><span class="food-emoji" aria-hidden="true">${r.emoji}</span><span class="art-label">${r.cuisine}・${r.district}</span></div>
+          <div class="card-body"><div class="card-top"><div><h4 class="restaurant-name">${r.name}</h4><div class="rating">★ ${r.rating} <span>(${r.reviews} 則評價)</span></div></div>
+            <button class="favorite-btn ${favorites.has(r.id) ? "is-favorite" : ""}" data-favorite="${r.id}" aria-label="${favorites.has(r.id) ? "取消收藏" : "加入收藏"}">${favorites.has(r.id) ? "♥" : "♡"}</button></div>
+            <div class="card-meta">${r.tags.map(tag => `<span class="tag">${tag}</span>`).join("")}<span class="tag">${r.cuisine}</span></div>
+            <div class="address">⌖ ${r.address}</div><div class="card-bottom"><div class="price">每人均消 <strong>NT$ ${r.price}</strong></div><div class="card-buttons"><button class="small-btn" data-map="${r.id}">看地圖</button><button class="small-btn book" data-book="${r.id}">快速訂位</button></div></div>
+          </div></article>`).join("");
+      mapPins.innerHTML = results.map((r) => `<button class="map-pin" style="left:${r.x};top:${r.y}" data-pin="${r.id}" data-name="${r.name}" aria-label="查看${r.name}"><span>食</span></button>`).join("");
+    }
+    function toggleFavorite(id) { if (favorites.has(id)) favorites.delete(id); else favorites.add(id); localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); render(); }
+    function showToast(message) { const toast = $("#toast"); toast.textContent = message; toast.classList.add("show"); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove("show"), 2600); }
+    function openBooking(id) {
+      selectedRestaurant = restaurants.find(r => r.id === id); $("#modalRestaurant").textContent = selectedRestaurant.name + "・" + selectedRestaurant.address;
+      $("#bookingForm").reset(); const today = new Date().toISOString().slice(0, 10); $("#bookingDate").min = today; $("#bookingDate").value = today; $("#bookingModal").classList.remove("hidden");
+    }
+    list.addEventListener("click", (event) => {
+      const favorite = event.target.closest("[data-favorite]"); const book = event.target.closest("[data-book]"); const map = event.target.closest("[data-map]");
+      if (favorite) toggleFavorite(Number(favorite.dataset.favorite));
+      if (book) openBooking(Number(book.dataset.book));
+      if (map) { $("#mapPanel").scrollIntoView({ behavior: "smooth", block: "center" }); const pin = document.querySelector(`[data-pin="${map.dataset.map}"]`); pin?.classList.add("active"); setTimeout(() => pin?.classList.remove("active"), 1800); }
+    });
+    mapPins.addEventListener("click", (event) => { const pin = event.target.closest("[data-pin]"); if (!pin) return; const restaurant = restaurants.find(r => r.id === Number(pin.dataset.pin)); if (restaurant) showToast(`${restaurant.name}｜均消 NT$ ${restaurant.price}`); });
+    $("#searchButton").addEventListener("click", render); $("#keyword").addEventListener("input", render); $("#keyword").addEventListener("keydown", (event) => { if (event.key === "Enter") render(); });
+    ["area", "cuisine", "budget"].forEach(id => $("#" + id).addEventListener("change", render));
+    document.querySelectorAll(".filter-chip").forEach((button) => button.addEventListener("click", () => {
+      const wasSelected = button.classList.contains("selected"); document.querySelectorAll(".filter-chip").forEach(chip => chip.classList.remove("selected")); activeTag = wasSelected ? "" : button.dataset.tag;
+      if (!wasSelected) button.classList.add("selected"); favoritesOnly = false; $("#favoritesButton").classList.remove("active"); $("#discoverButton").classList.add("active"); render();
+    }));
+    $("#favoritesButton").addEventListener("click", () => { favoritesOnly = true; activeTag = ""; document.querySelectorAll(".filter-chip").forEach(chip => chip.classList.remove("selected")); $("#favoritesButton").classList.add("active"); $("#discoverButton").classList.remove("active"); render(); });
+    $("#discoverButton").addEventListener("click", () => { favoritesOnly = false; $("#favoritesButton").classList.remove("active"); $("#discoverButton").classList.add("active"); render(); });
+    $("#homeButton").addEventListener("click", () => { favoritesOnly = false; $("#favoritesButton").classList.remove("active"); $("#discoverButton").classList.add("active"); window.scrollTo({ top: 0, behavior: "smooth" }); render(); });
+    $("#mapViewButton").addEventListener("click", () => { $("#mapViewButton").classList.add("active"); $("#listViewButton").classList.remove("active"); $("#mapPanel").scrollIntoView({ behavior: "smooth", block: "center" }); });
+    $("#listViewButton").addEventListener("click", () => { $("#listViewButton").classList.add("active"); $("#mapViewButton").classList.remove("active"); list.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    $("#closeModal").addEventListener("click", () => $("#bookingModal").classList.add("hidden"));
+    $("#bookingModal").addEventListener("click", (event) => { if (event.target.id === "bookingModal") $("#bookingModal").classList.add("hidden"); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") $("#bookingModal").classList.add("hidden"); });
+    $("#bookingForm").addEventListener("submit", (event) => {
+      event.preventDefault(); if (!selectedRestaurant) return;
+      const date = $("#bookingDate").value; const time = $("#bookingTime").value; const guests = $("#bookingGuests").value; const name = $("#bookingName").value.trim();
+      $("#bookingModal").classList.add("hidden"); showToast(`已送出 ${selectedRestaurant.name} 的訂位需求：${date} ${time}・${guests}・${name}`); event.target.reset();
+    });
+    render(); setTimeout(() => $("#splash").classList.add("is-gone"), 1250);
+  </script>
+</body>
+</html>
